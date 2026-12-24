@@ -26,7 +26,7 @@ export const exportText = () => JSON.stringify({ app: 'roata', v: 1, set: S, log
 export function importText(txt) {
   const d = JSON.parse(txt);
   if (d?.app !== 'roata' || !Array.isArray(d.log)) throw new Error('format');
-  const ok = d.log.filter(e => Number.isFinite(e?.t) && Number.isFinite(e?.m) && e.m > 0).map(e => ({ t: e.t, m: Math.round(e.m), v: ['plăcut', 'neplăcut', 'neutru'].includes(e.v) ? e.v : undefined, q: quote(e.q) ? e.q : quoteId(new Date(e.t)) }));
+  const ok = d.log.filter(e => Number.isFinite(e?.t) && Math.abs(e.t) < 8e15 && Number.isFinite(e?.m) && Math.round(e.m) > 0).map(e => ({ t: e.t, m: Math.round(e.m), v: ['plăcut', 'neplăcut', 'neutru'].includes(e.v) ? e.v : undefined, q: quote(e.q) ? e.q : quoteId(new Date(e.t)) }));
   const have = new Set(LOG.map(e => e.t)), add = ok.filter(e => !have.has(e.t));
   LOG = LOG.concat(add).sort((a, b) => a.t - b.t);
   if (!saveLog()) throw new Error('spațiu');
@@ -35,4 +35,7 @@ export function importText(txt) {
 
 const db = () => new Promise((ok, no) => { const r = indexedDB.open('roata', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 const tx = async (mode, fn) => { const d = await db(); return new Promise((ok, no) => { const t = d.transaction('f', mode), r = fn(t.objectStore('f')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }); };
-export const song = { get: () => tx('readonly', s => s.get('piesa')).catch(() => null), set: f => tx('readwrite', s => s.put({ name: f.name, blob: f }, 'piesa')) };
+export const song = { get: () => tx('readonly', s => s.get('piesa')).catch(() => null), set: f => tx('readwrite', s => s.put({ name: f.name, blob: f }, 'piesa')), del: () => tx('readwrite', s => s.delete('piesa')) };
+
+// șterge tot ce a păstrat aplicația; după aceea pagina trebuie reîncărcată, fiindcă S și LOG rămân în memorie
+export async function wipe() { await song.del(); for (const k of ['roata.set', 'roata.log', 'roata.activ']) localStorage.removeItem(k); }

@@ -212,8 +212,9 @@ export function quoteId(date) {
   const { n } = moonDay(date);
   return n !== null ? moonK[mod(n, moonK.length)] : allK[mod(Math.round(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 864e5), allK.length)];
 }
+// id poate veni dintr-un fișier importat: acceptăm doar cheile noastre, nu și cele moștenite, cum e „constructor”
 export function quote(id) {
-  const text = MOON[id] || ALL[id]; if (!text) return null;
+  const from = typeof id === 'string' && [MOON, ALL].find(x => Object.hasOwn(x, id)), text = from && from[id]; if (!text) return null;
   const uid = id.split('#')[0], [, b, num] = uid.match(/^([a-z]+)(.*)$/);
   return { text, en: EN[id], src: `${BOOK[b]} ${num === '1.51-60' ? '1.51' : num}`, url: `https://suttacentral.net/${uid}/en/sujato` };
 }

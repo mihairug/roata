@@ -62,7 +62,7 @@ svg.ses{will-change:transform}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.mid{justify-content:center}
 .chips [aria-pressed=true],.main{background:var(--on);color:var(--onink);border-color:var(--on)}
 .main{min-height:54px;border-radius:27px;width:100%;margin-top:24px;font-weight:700}
-.quiet{min-height:46px;padding:0 6px;text-decoration:underline;text-underline-offset:3px}
+.quiet{min-height:46px;padding:0 6px;text-decoration:underline;text-underline-offset:3px}small+.quiet{margin-left:-6px}
 .pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,150px) 46px;gap:10px;align-items:center;padding:5px 0}
 .picks{margin-top:10px}
 select{height:46px;width:100%;border:1.5px solid var(--line);border-radius:23px;background:var(--bg);padding:0 10px 0 14px}

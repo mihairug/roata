@@ -1,4 +1,4 @@
-import { S, saveS, LOG, addLog, delLog, GONG, BG, marks, gongAt, active, exportText, importText, song } from './store.js';
+import { S, saveS, LOG, addLog, delLog, GONG, BG, marks, gongAt, active, exportText, importText, song, wipe } from './store.js';
 import { engine } from './audio.js';
 import { T } from './themes.js';
 import { moon } from './draw.js';
@@ -93,8 +93,8 @@ const view = {
     <div class="set">${pick('g-first', 'La început', S.first, 'first')}${pick('g-last', 'La final, de trei ori', S.last, 'last')}</div>
     <div class="set">${vol('gv', 'Volum gong')}</div>
     <h2>Fundal sonor</h2><div class="set">${chips('bg', { ...BG, ...(songName ? { piesa: songName } : {}) })}${S.bg === 'none' ? '' : vol('bv', 'Volum fundal')}
-      <label class="file">${songName ? 'Schimbă piesa mea' : 'Adaugă o piesă din telefon'}<input type="file" id="song" accept="audio/*"></label></div>
-    <h2>Jurnal</h2><div class="set"><div class="chips"><button data-a="export">Salvează o copie</button><label class="file">Încarcă o copie<input type="file" id="imp" accept=".json,application/json"></label></div><small>Sesiunile stau doar pe acest telefon. O copie te ajută dacă îl schimbi.</small></div>
+      <label class="file">${songName ? 'Schimbă piesa mea' : 'Adaugă o piesă din telefon'}<input type="file" id="song" accept="audio/*"></label>${songName ? ' <button class="quiet" data-a="delsong">Șterge piesa</button>' : ''}</div>
+    <h2>Jurnal</h2><div class="set"><div class="chips"><button data-a="export">Salvează o copie</button><label class="file">Încarcă o copie<input type="file" id="imp" accept=".json,application/json"></label></div><small>Sesiunile stau doar pe acest telefon. O copie te ajută dacă îl schimbi.</small><button class="quiet" data-a="wipe">Șterge toate datele</button></div>
     <h2>Citate</h2><div class="set"><small>Din canonul pāli, în română și în engleză. Textul englezesc este traducerea lui Bhikkhu Sujato, de pe SuttaCentral (domeniu public), iar cel românesc e tradus după ea. Atinge numele cărții ca să citești textul întreg.</small></div>
     ${installEv ? '<button class="main" data-a="install">Instalează aplicația</button>' : ''}</div></div>`,
   cal() {
@@ -158,6 +158,15 @@ const A = {
   export() {
     const d = new Date(), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([exportText()], { type: 'application/json' }));
     a.download = `roata-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  },
+  async delsong() {
+    try { await song.del(); } catch { return toast('Nu am putut șterge piesa.'); }
+    songName = ''; if (S.bg === 'piesa') { S.bg = 'none'; saveS(); engine.hush(); } draw(); toast('Piesa a fost ștearsă din aplicație.');
+  },
+  async wipe() {
+    if (!confirm('Ștergi jurnalul, setările și piesa ta de pe acest telefon? Nu se poate anula. Dacă vrei să păstrezi sesiunile, salvează întâi o copie.')) return;
+    try { await wipe(); } catch { return toast('Nu am putut șterge toate datele.'); }
+    location.reload();
   },
   async install() { const e = installEv; installEv = null; e.prompt(); await e.userChoice; draw(); },
 };
